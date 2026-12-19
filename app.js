@@ -525,7 +525,7 @@ function editor(i){
  }),button('Убрать музыку',()=>saveTools({music:'',name:''},msg)))
  }else{
  if(!i){input.rows=7;input.value=state.cards.map(c=>c.join(' | ')).join('\n');box.append(el('p','По одной карточке на строку. Разделяйте вопрос и ответ знаком |.'))}
- else{input.type='url';input.placeholder='https://…';input.value=state[key]}
+ else{if(i===1)box.append(el('p','Встроенная таблица открывается сразу. Здесь можно указать дополнительный справочник.'));input.type='url';input.placeholder='https://…';input.value=state[key]}
  box.append(input,button('Сохранить',()=>{
  try{
  let value=input.value.trim()
@@ -547,6 +547,7 @@ function editor(i){
  return box
 }
 async function openTool(i){
+ if(i===1){closeMenu();periodicView();return}
  await ready
  showDialog(labels[i])
  const box=el('section','','toolBox')
@@ -602,4 +603,80 @@ const css=el('style',`
 .toolBox .flipCard{display:block;width:100%;min-height:170px;border-radius:18px;background:var(--soft);color:var(--text);font-size:21px;padding:24px;font-weight:600;white-space:normal}
 `)
 document.head.append(css)
+
+
+const periodicData=[[1,"H","Водород",1,1,1,1.008,[1],9],[2,"He","Гелий",18,1,1,4,[2],6],[3,"Li","Литий",1,2,2,6.94,[2,1],0],[4,"Be","Бериллий",2,2,2,9.01,[2,2],1],[5,"B","Бор",13,2,2,10.81,[2,3],4],[6,"C","Углерод",14,2,2,12.01,[2,4],9],[7,"N","Азот",15,2,2,14.01,[2,5],9],[8,"O","Кислород",16,2,2,16,[2,6],9],[9,"F","Фтор",17,2,2,19,[2,7],5],[10,"Ne","Неон",18,2,2,20.18,[2,8],6],[11,"Na","Натрий",1,3,3,22.99,[2,8,1],0],[12,"Mg","Магний",2,3,3,24.3,[2,8,2],1],[13,"Al","Алюминий",13,3,3,26.98,[2,8,3],3],[14,"Si","Кремний",14,3,3,28.09,[2,8,4],4],[15,"P","Фосфор",15,3,3,30.97,[2,8,5],9],[16,"S","Сера",16,3,3,32.06,[2,8,6],9],[17,"Cl","Хлор",17,3,3,35.45,[2,8,7],5],[18,"Ar","Аргон",18,3,3,39.95,[2,8,8],6],[19,"K","Калий",1,4,4,39.1,[2,8,8,1],0],[20,"Ca","Кальций",2,4,4,40.08,[2,8,8,2],1],[21,"Sc","Скандий",3,4,4,44.96,[2,8,9,2],2],[22,"Ti","Титан",4,4,4,47.87,[2,8,10,2],2],[23,"V","Ванадий",5,4,4,50.94,[2,8,11,2],2],[24,"Cr","Хром",6,4,4,52,[2,8,13,1],2],[25,"Mn","Марганец",7,4,4,54.94,[2,8,13,2],2],[26,"Fe","Железо",8,4,4,55.845,[2,8,14,2],2],[27,"Co","Кобальт",9,4,4,58.93,[2,8,15,2],2],[28,"Ni","Никель",10,4,4,58.69,[2,8,16,2],2],[29,"Cu","Медь",11,4,4,63.55,[2,8,18,1],2],[30,"Zn","Цинк",12,4,4,65.38,[2,8,18,2],2],[31,"Ga","Галлий",13,4,4,69.72,[2,8,18,3],3],[32,"Ge","Германий",14,4,4,72.63,[2,8,18,4],4],[33,"As","Мышьяк",15,4,4,74.92,[2,8,18,5],4],[34,"Se","Селен",16,4,4,78.97,[2,8,18,6],9],[35,"Br","Бром",17,4,4,79.9,[2,8,18,7],5],[36,"Kr","Криптон",18,4,4,83.8,[2,8,18,8],6],[37,"Rb","Рубидий",1,5,5,85.47,[2,8,18,8,1],0],[38,"Sr","Стронций",2,5,5,87.62,[2,8,18,8,2],1],[39,"Y","Иттрий",3,5,5,88.91,[2,8,18,9,2],2],[40,"Zr","Цирконий",4,5,5,91.22,[2,8,18,10,2],2],[41,"Nb","Ниобий",5,5,5,92.91,[2,8,18,12,1],2],[42,"Mo","Молибден",6,5,5,95.95,[2,8,18,13,1],2],[43,"Tc","Технеций",7,5,5,98,[2,8,18,13,2],2],[44,"Ru","Рутений",8,5,5,101.07,[2,8,18,15,1],2],[45,"Rh","Родий",9,5,5,102.91,[2,8,18,16,1],2],[46,"Pd","Палладий",10,5,5,106.42,[2,8,18,18],2],[47,"Ag","Серебро",11,5,5,107.87,[2,8,18,18,1],2],[48,"Cd","Кадмий",12,5,5,112.41,[2,8,18,18,2],2],[49,"In","Индий",13,5,5,114.82,[2,8,18,18,3],3],[50,"Sn","Олово",14,5,5,118.71,[2,8,18,18,4],3],[51,"Sb","Сурьма",15,5,5,121.76,[2,8,18,18,5],4],[52,"Te","Теллур",16,5,5,127.6,[2,8,18,18,6],4],[53,"I","Иод",17,5,5,126.9,[2,8,18,18,7],5],[54,"Xe","Ксенон",18,5,5,131.29,[2,8,18,18,8],6],[55,"Cs","Цезий",1,6,6,132.91,[2,8,18,18,8,1],0],[56,"Ba","Барий",2,6,6,137.33,[2,8,18,18,8,2],1],[57,"La","Лантан",3,9,6,138.91,[2,8,18,18,9,2],7],[58,"Ce","Церий",4,9,6,140.12,[2,8,18,19,9,2],7],[59,"Pr","Празеодим",5,9,6,140.91,[2,8,18,21,8,2],7],[60,"Nd","Неодим",6,9,6,144.24,[2,8,18,22,8,2],7],[61,"Pm","Прометий",7,9,6,145,[2,8,18,23,8,2],7],[62,"Sm","Самарий",8,9,6,150.36,[2,8,18,24,8,2],7],[63,"Eu","Европий",9,9,6,151.96,[2,8,18,25,8,2],7],[64,"Gd","Гадолиний",10,9,6,157.25,[2,8,18,25,9,2],7],[65,"Tb","Тербий",11,9,6,158.93,[2,8,18,27,8,2],7],[66,"Dy","Диспрозий",12,9,6,162.5,[2,8,18,28,8,2],7],[67,"Ho","Гольмий",13,9,6,164.93,[2,8,18,29,8,2],7],[68,"Er","Эрбий",14,9,6,167.26,[2,8,18,30,8,2],7],[69,"Tm","Тулий",15,9,6,168.93,[2,8,18,31,8,2],7],[70,"Yb","Иттербий",16,9,6,173.05,[2,8,18,32,8,2],7],[71,"Lu","Лютеций",17,9,6,174.97,[2,8,18,32,9,2],7],[72,"Hf","Гафний",4,6,6,178.49,[2,8,18,32,10,2],2],[73,"Ta","Тантал",5,6,6,180.95,[2,8,18,32,11,2],2],[74,"W","Вольфрам",6,6,6,183.84,[2,8,18,32,12,2],2],[75,"Re","Рений",7,6,6,186.21,[2,8,18,32,13,2],2],[76,"Os","Осмий",8,6,6,190.23,[2,8,18,32,14,2],2],[77,"Ir","Иридий",9,6,6,192.22,[2,8,18,32,15,2],2],[78,"Pt","Платина",10,6,6,195.08,[2,8,18,32,17,1],2],[79,"Au","Золото",11,6,6,196.97,[2,8,18,32,18,1],2],[80,"Hg","Ртуть",12,6,6,200.59,[2,8,18,32,18,2],2],[81,"Tl","Таллий",13,6,6,204.38,[2,8,18,32,18,3],3],[82,"Pb","Свинец",14,6,6,207.2,[2,8,18,32,18,4],3],[83,"Bi","Висмут",15,6,6,208.98,[2,8,18,32,18,5],3],[84,"Po","Полоний",16,6,6,209,[2,8,18,32,18,6],3],[85,"At","Астат",17,6,6,210,[2,8,18,32,18,7],5],[86,"Rn","Радон",18,6,6,222,[2,8,18,32,18,8],6],[87,"Fr","Франций",1,7,7,223,[2,8,18,32,18,8,1],0],[88,"Ra","Радий",2,7,7,226,[2,8,18,32,18,8,2],1],[89,"Ac","Актиний",3,10,7,227,[2,8,18,32,18,9,2],8],[90,"Th","Торий",4,10,7,232.04,[2,8,18,32,18,10,2],8],[91,"Pa","Протактиний",5,10,7,231.04,[2,8,18,32,20,9,2],8],[92,"U","Уран",6,10,7,238.03,[2,8,18,32,21,9,2],8],[93,"Np","Нептуний",7,10,7,237,[2,8,18,32,22,9,2],8],[94,"Pu","Плутоний",8,10,7,244,[2,8,18,32,24,8,2],8],[95,"Am","Америций",9,10,7,243,[2,8,18,32,25,8,2],8],[96,"Cm","Кюрий",10,10,7,247,[2,8,18,32,25,9,2],8],[97,"Bk","Берклий",11,10,7,247,[2,8,18,32,27,8,2],8],[98,"Cf","Калифорний",12,10,7,251,[2,8,18,32,28,8,2],8],[99,"Es","Эйнштейний",13,10,7,252,[2,8,18,32,29,8,2],8],[100,"Fm","Фермий",14,10,7,257,[2,8,18,32,30,8,2],8],[101,"Md","Менделевий",15,10,7,258,[2,8,18,32,31,8,2],8],[102,"No","Нобелий",16,10,7,259,[2,8,18,32,32,8,2],8],[103,"Lr","Лоуренсий",17,10,7,266,[2,8,18,32,32,8,3],8],[104,"Rf","Резерфордий",4,7,7,267,[2,8,18,32,32,10,2],2],[105,"Db","Дубний",5,7,7,268,[2,8,18,32,32,11,2],2],[106,"Sg","Сиборгий",6,7,7,269,[2,8,18,32,32,12,2],2],[107,"Bh","Борий",7,7,7,270,[2,8,18,32,32,13,2],2],[108,"Hs","Хассий",8,7,7,277,[2,8,18,32,32,14,2],2],[109,"Mt","Мейтнерий",9,7,7,278,[2,8,18,32,32,15,2],2],[110,"Ds","Дармштадтий",10,7,7,281,[2,8,18,32,32,16,2],2],[111,"Rg","Рентгений",11,7,7,282,[2,8,18,32,32,17,2],2],[112,"Cn","Коперниций",12,7,7,285,[2,8,18,32,32,18,2],2],[113,"Nh","Нихоний",13,7,7,286,[2,8,18,32,32,18,3],3],[114,"Fl","Флеровий",14,7,7,289,[2,8,18,32,32,18,4],3],[115,"Mc","Московий",15,7,7,290,[2,8,18,32,32,18,5],3],[116,"Lv","Ливерморий",16,7,7,293,[2,8,18,32,32,18,6],3],[117,"Ts","Теннессин",17,7,7,294,[2,8,18,32,32,18,7],5],[118,"Og","Оганесон",18,7,7,294,[2,8,18,32,32,18,8],6]];
+function periodicView(){
+ const host=document.createElement('div'),root=host.attachShadow({mode:'open'})
+ document.body.append(host)
+ root.innerHTML=`<style>
+ *{box-sizing:border-box}dialog{width:min(1240px,97vw);height:min(910px,96dvh);max-width:none;max-height:none;padding:0;border:1px solid #334657;border-radius:24px;background:radial-gradient(ellipse at 18% 0,#193b41,transparent 52%),#0c1421;color:#edf7ff;font:14px system-ui;overflow:auto;scrollbar-color:#3f5668 transparent;animation:enter .28s ease-out}
+ dialog::backdrop{background:#050c19b8;backdrop-filter:blur(7px)}
+ header,article,footer,.legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+ header{position:sticky;top:0;padding:16px 22px;background:#101d29f7;z-index:5;border-bottom:1px solid #ffffff17}
+ h1{font-size:clamp(18px,2vw,26px);letter-spacing:-.6px;margin:0 auto 0 0}
+ button,input{color:inherit;font:inherit;background:#ffffff09;border:1px solid #ffffff24;border-radius:12px;padding:10px;cursor:pointer}
+ input{width:245px;cursor:text;padding-left:14px}input::placeholder{color:#acc0cf}
+ button:hover,button:focus-visible,input:focus-visible{outline:2px solid #90f4dd;outline-offset:1px}
+ main{padding:16px 22px}article{padding:10px 20px;border:1px solid #ffffff19;background:linear-gradient(110deg,color-mix(in srgb,var(--c) 11%,transparent),#101a29);border-radius:20px}
+ svg{width:132px;overflow:visible;color:var(--c)}g{transform-origin:80px 80px;animation:spin 18s linear infinite}
+ h2{font-size:25px;margin:3px 0}small,footer{color:#adbfcd;font-size:12px}
+ .info{min-width:195px;flex:1}.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 26px;flex:1.5}
+ strong{display:block;font-size:16px;margin-top:2px;overflow-wrap:anywhere}.legend{gap:5px;margin:12px 0}.legend button{font-size:12px;border:0;padding:6px 9px;color:var(--c,#fff)}
+ .legend [aria-pressed=true]{background:#ffffff20;box-shadow:inset 0 0 0 1px currentColor}
+ .scroll{overflow:auto;padding:5px;scrollbar-color:#405566 transparent}
+ .grid{display:grid;grid-template-columns:repeat(18,1fr);grid-template-rows:18px repeat(7,auto) 6px repeat(2,auto);gap:4px;min-width:830px;text-align:center}
+ .grid span{font-size:11px;color:#a7b8ca;align-self:center}
+ .tile{position:relative;border-radius:9px;padding:3px 5px 6px;color:var(--c);background:color-mix(in srgb,var(--c) 11%,#101927);border:1px solid color-mix(in srgb,var(--c) 26%,transparent);transition:transform .18s,opacity .18s;animation:enter .34s backwards}
+ .tile b{font-size:clamp(17px,1.6vw,23px);line-height:1.1}.tile small{text-align:left;color:inherit;font-size:10px;display:block}
+ .tile:hover,.tile[aria-pressed=true]{transform:translateY(-2px);background:var(--c);color:#091420;box-shadow:0 4px 20px color-mix(in srgb,var(--c) 25%,transparent);z-index:2}
+ .dim{opacity:.22}.tile:hover{opacity:1}
+ footer{margin:14px 0;justify-content:space-between}a{color:#93e1cd}
+ @keyframes spin{to{transform:rotate(360deg)}}@keyframes enter{from{opacity:0;transform:translateY(8px)}}
+ @media(max-width:760px){dialog{height:100dvh;width:100vw;border:0;border-radius:0}header{padding:10px 14px;gap:8px}input{order:3;width:100%}main{padding:10px}article{padding:10px;gap:8px}svg{width:95px}.info{min-width:150px}.facts{flex-basis:100%;gap:8px}strong{font-size:14px}small{font-size:11px}.legend{flex-wrap:nowrap;overflow:auto}.legend button{white-space:nowrap}.scroll{max-height:52dvh}.grid{min-width:910px}}
+ @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+ </style><dialog aria-labelledby="ptHeading"><header><h1 id="ptHeading">Таблица Менделеева</h1><input type="search" placeholder="Название, символ или номер" aria-label="Найти элемент"><button aria-label="Закрыть">✕</button></header><main><article aria-live="polite"></article><div class="legend"></div><div role="status"></div><div class="scroll"><div class="grid"></div></div><footer><span>118 элементов · Модель электронных оболочек</span><a href="https://github.com/Bowserinator/Periodic-Table-JSON" target="_blank" rel="noopener">Данные · Periodic Table JSON</a></footer></main></dialog>`
+ const q=s=>root.querySelector(s),d=q('dialog'),grid=q('.grid'),input=q('input'),panel=q('article')
+ const colors=['#ffaf99','#ffd38a','#8ecbff','#b9baff','#67dfcc','#f5a8d6','#d1a5ff','#ffb482','#ff939e','#a4e591']
+ const types=['Щелочные металлы','Щёлочноземельные','Переходные металлы','Другие металлы','Металлоиды','Галогены','Благородные газы','Лантаноиды','Актиноиды','Другие неметаллы']
+ let selected,filter=-1
+ const tiles=[]
+ function choose(row,scroll=false){
+ const [n,s,name,x,y,p,m,a,k]=row
+ selected=n
+ tiles.forEach((b,i)=>b.setAttribute('aria-pressed',i+1===n))
+ panel.style.setProperty('--c',colors[k])
+ const rings=a.map((v,j)=>{
+ const r=25+50*(j+1)/a.length
+ return `<circle cx="80" cy="80" r="${r}" fill="none" stroke="currentColor" opacity=".32"/><g style="animation-duration:${9+j*4}s;animation-direction:${j%2?'reverse':'normal'}">${Array.from({length:v},(_,i)=>`<circle cx="${80+r*Math.cos(2*Math.PI*i/v)}" cy="${80+r*Math.sin(2*Math.PI*i/v)}" r="2.6" fill="currentColor"/>`).join('')}</g>`
+ }).join('')
+ panel.innerHTML=`<svg viewBox="0 0 160 160" aria-hidden="true">${rings}<circle cx="80" cy="80" r="24" fill="currentColor"/><text x="80" y="87" fill="#101827" text-anchor="middle" font-size="19" font-weight="700">${s}</text></svg><div class="info"><small style="color:var(--c)">№ ${n} · ${s}</small><h2>${name}</h2>${types[k]}</div><div class="facts">${[[(n===43||n===61||n>=84&&![90,91,92].includes(n))?'Массовое число':'Атомная масса ≈',m.toLocaleString('ru',{maximumFractionDigits:4})],['Период',p],['Группа',y>7?'—':x],['Протоны',n],['Электроны',n],['По слоям',a.join('·')]].map(([t,v])=>`<div><small>${t}</small><strong>${v}</strong></div>`).join('')}</div>`
+ if(scroll){const view=q('.scroll'),b=tiles[n-1],r=b.getBoundingClientRect(),v=view.getBoundingClientRect();view.scrollBy(r.left-v.left-v.width/2+r.width/2,r.top-v.top-v.height/2+r.height/2)}
+ }
+ function mark(t,x,y){const b=el('span',t);b.style.gridArea=(y+1)+' / '+x;grid.append(b)}
+ for(let i=1;i<=18;i++)mark(i,i,0)
+ mark('57–71',3,6);mark('89–103',3,7)
+ periodicData.forEach(row=>{
+ const [n,s,name,x,y,p,m,a,k]=row,b=button('',()=>choose(row),'tile')
+ b.style.gridArea=(y+1)+' / '+x;b.style.setProperty('--c',colors[k]);b.style.animationDelay=(x+y)*12+'ms'
+ b.title=name;b.setAttribute('aria-label',n+' '+name+' '+s);b.append(el('small',n),el('b',s));tiles.push(b);grid.append(b)
+ })
+ function update(){
+ const t=input.value.trim().toLowerCase().replaceAll('йод','иод'),matches=[]
+ periodicData.forEach(row=>{
+ const [n,s,name]=row,ok=(filter<0||row[8]===filter)&&(!t||String(n)===t||s.toLowerCase().startsWith(t)||name.toLowerCase().includes(t))
+ tiles[n-1].classList.toggle('dim',!ok);if(ok)matches.push(row)
+ })
+ q('[role=status]').textContent=matches.length?'':'Ничего не найдено. Проверьте название или номер.'
+ Array.from(q('.legend').children).forEach((b,i)=>b.setAttribute('aria-pressed',filter===i-1))
+ if(matches.length&&(t||filter>=0))choose(matches.find(r=>r[1].toLowerCase()===t)||matches[0],true)
+ }
+ ;['Все',...types].forEach((t,i)=>{const b=button(t,()=>{filter=filter===i-1?-1:i-1;input.value='';update()});if(i)b.style.setProperty('--c',colors[i-1]);q('.legend').append(b)})
+ input.oninput=()=>{filter=-1;update()}
+ q('header button').onclick=()=>d.close()
+ d.onclose=()=>host.remove()
+ q('header button').autofocus=true;d.showModal();q('header button').focus();choose(periodicData[0]);update()
+ if(state.table)try{const a=openLink(state.table);a.textContent='Дополнительный справочник ↗';q('footer').append(a)}catch{}
+}
+
 
