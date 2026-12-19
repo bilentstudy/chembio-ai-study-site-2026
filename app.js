@@ -314,13 +314,13 @@ async function request(c){const m={role:'assistant',content:'Подбираю м
 function openVideos(){page='videos';render();closeMenu()}
 function openQuizzes(){page='quizzes';render();closeMenu()}
 function showDialog(title){closeMenu();db.replaceChildren(el('h2',title));dialog.setAttribute('aria-label',title);dialog.showModal()};function field(ph,type='text'){const n=el('input');n.placeholder=ph;n.type=type;n.required=true;return n}function form(fields,fn,label){const f=el('form');const msg=el('div','','error');const submit=el('button',label,'primary');submit.type='submit';f.append(...fields,submit,msg);f.onsubmit=async e=>{e.preventDefault();try{await fn()}catch(err){msg.textContent=err.message}};return f}
-function admin(){showDialog('Мои материалы');adminEditor()}
+function admin(){showDialog('Админ-панель');adminEditor()}
 function adminEditor(){
  const sections=el('div','','admin-sections');
  sections.setAttribute('role','group');
  sections.setAttribute('aria-label','Раздел администрирования');
  const topics=el('section','','admin-pane');
- const panes=[['Темы',topics],['Видео',videoPanel(true)],['Квизы',quizPanel(true)],['Презентации',presentationPanel(true)],['ИИ',aiSettings()]];
+ const panes=[['Темы',topics],['Видео',videoPanel(true)],['Квизы',quizPanel(true)],['Презентации',presentationPanel(true)],['ИИ',aiSettings()],...toolPanes()];
  for(const [,pane] of panes)pane.classList.add('admin-pane');
  function show(index){
    panes.forEach(([,pane],i)=>{pane.hidden=i!==index});
@@ -428,7 +428,7 @@ function syncModes(){
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&document.body.classList.contains('open'))closeMenu(true)});
 
 dialog.addEventListener('close',()=>{
- if(dialog.getAttribute('aria-label')!=='Мои материалы')return;
+ if(dialog.getAttribute('aria-label')!=='Админ-панель')return;
  if(['videos','presentations','quizzes'].includes(page)){
    mountedPage=undefined;
    render();
@@ -472,3 +472,134 @@ function scheduleCardStack(){
 screen.addEventListener('scroll',scheduleCardStack,{passive:true});
 window.addEventListener('resize',scheduleCardStack);
 reducedMotion.addEventListener('change',scheduleCardStack);
+
+;(()=>{})();
+const server=Boolean(document.querySelector('script[src="/app.js"]'))
+const endpoint=server?'/api/study-tools':'./study-tools.json'
+const labels=['Карточки','Таблица Менделеева','Химический сапёр','Фоновая музыка']
+const defaults={cards:[['Что определяет порядковый номер элемента?','Число протонов в ядре.'],['Какой элемент обозначают Fe?','Железо'],['Где в растительной клетке идёт фотосинтез?','В хлоропластах.'],['Формула углекислого газа?','CO₂']],table:'https://www.rsc.org/periodic-table',game:'',music:'',name:''}
+const keys=['cards','table','game','music']
+const audio=new Audio()
+audio.loop=true
+audio.volume=.3
+let state={...defaults},failed=false
+const ready=window.fetch(endpoint,{cache:'no-store'}).then(async r=>{
+ if(!r.ok)throw Error()
+ Object.assign(state,await r.json())
+}).catch(()=>failed=server).then(()=>{if(!server)try{Object.assign(state,JSON.parse(localStorage.cbTools||'{}'))}catch{}})
+function url(s){if(!s)return '';const u=new URL(s);if(u.protocol!=='https:')throw Error();return u.href}
+function openLink(s){
+ const a=el('a','Открыть ↗','primary')
+ a.href=url(s);a.target='_blank';a.rel='noopener noreferrer'
+ return a
+}
+async function saveTools(patch,msg){
+ const next={...state,...patch}
+ try{
+ if(server){
+ const r=await window.fetch(endpoint,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(patch)})
+ if(!r.ok)throw Error()
+ }else localStorage.cbTools=JSON.stringify(next)
+ state=next
+ if('music' in patch){audio.pause();audio.removeAttribute('src');audio.load()}
+ msg.textContent=server?'Сохранено для всех учеников.':'Сохранено в этом браузере.'
+ }catch{msg.textContent=server?'Ошибка сохранения. Проверьте вход и хранилище.':'Недостаточно места. Попробуйте файл меньшего размера.'}
+}
+function editor(i){
+ const box=el('section','','toolBox'),msg=el('p')
+ msg.role='status'
+ ready.then(()=>{
+ if(failed){box.append(el('p','Настройки недоступны. Проверьте подключение.'));return}
+ const key=keys[i],input=el(i===0?'textarea':'input')
+ input.setAttribute('aria-label',labels[i])
+ box.append(el('h3',labels[i]))
+ if(i===3){
+ input.type='file';input.accept='audio/mpeg,audio/wav,audio/ogg,audio/mp4'
+ box.append(el('p',(state.name||'Выберите аудиофайл')+' · до 3 МБ'),input,button('Загрузить',()=>{
+ const f=input.files[0]
+ if(!f||!f.type.startsWith('audio/')||f.size>3145728){msg.textContent='Выберите аудиофайл до 3 МБ.';return}
+ const reader=new FileReader()
+ reader.onload=()=>saveTools({music:reader.result,name:f.name},msg)
+ reader.onerror=()=>msg.textContent='Не удалось прочитать файл.'
+ reader.readAsDataURL(f)
+ }),button('Убрать музыку',()=>saveTools({music:'',name:''},msg)))
+ }else{
+ if(!i){input.rows=7;input.value=state.cards.map(c=>c.join(' | ')).join('\n');box.append(el('p','По одной карточке на строку. Разделяйте вопрос и ответ знаком |.'))}
+ else{input.type='url';input.placeholder='https://…';input.value=state[key]}
+ box.append(input,button('Сохранить',()=>{
+ try{
+ let value=input.value.trim()
+ if(i)value=url(value)
+ else{
+ value=value.split('\n').filter(Boolean).map(l=>l.split('|').map(t=>t.trim()))
+ if(!value.length||value.some(c=>c.length!==2||!c[0]||!c[1]))throw Error()
+ }
+ saveTools({[key]:value},msg)
+ }catch{msg.textContent=i?'Введите полную ссылку https://…':'Проверьте формат «вопрос | ответ».'}
+ }))
+ if(i)box.append(button('Открыть ↗',()=>{try{const s=url(input.value.trim());if(!s)throw Error();openLink(s).click()}catch{msg.textContent='Сначала укажите ссылку.'}}))
+ }
+ box.append(msg)
+ if(!server)box.append(el('small','Для всех учеников замените study-tools.json в репозитории экспортированным файлом.'),button('Экспорт настроек',()=>{
+ const a=el('a');a.download='study-tools.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ }))
+ })
+ return box
+}
+async function openTool(i){
+ await ready
+ showDialog(labels[i])
+ const box=el('section','','toolBox')
+ db.append(box)
+ if(failed)return box.append(el('p','Не удалось загрузить настройки.'))
+ if(i===3){
+ if(!state.music)return box.append(el('p','Музыка пока не загружена.'))
+ if(!audio.hasAttribute('src'))audio.src=state.music
+ const play=button(audio.paused?'▶ Включить':'Ⅱ Пауза',async()=>{
+ if(!audio.paused){audio.pause();play.textContent='▶ Включить';return}
+ try{await audio.play();play.textContent='Ⅱ Пауза'}catch{play.textContent='Ошибка воспроизведения'}
+})
+const volume=el('input')
+volume.type='range';volume.min=0;volume.max=1;volume.step=.01;volume.value=audio.volume
+volume.setAttribute('aria-label','Громкость')
+volume.oninput=()=>audio.volume=Number(volume.value)
+ box.append(el('strong',state.name),play,el("small","Громкость"),volume,el('p','Нажмите ▶ для запуска. Музыка продолжит играть после закрытия окна.'))
+ return
+ }
+ if(i){
+ const s=state[keys[i]]
+ box.append(el('p',i===1?'Выберите элемент в таблице, чтобы посмотреть его свойства.':'Откройте симулятор в новой вкладке.'),s?openLink(s):el('p','Ссылка пока не добавлена.'))
+ return
+ }
+ let n=0,side=0
+ const count=el('small'),card=button('',()=>{side=1-side;draw()},'flipCard')
+ function draw(){count.textContent=(n+1)+' из '+state.cards.length+' · '+(side?'Ответ':'Вопрос');card.textContent=state.cards[n][side]}
+ function move(d){n=(n+d+state.cards.length)%state.cards.length;side=0;draw()}
+ box.append(count,card,el('small','Нажмите на карточку, чтобы перевернуть её.'),button('← Назад',()=>move(-1)),button('Дальше →',()=>move(1)))
+ draw()
+}
+const toolPanes=()=>labels.map((l,i)=>[l,editor(i)])
+const anchor=document.querySelector('#topics')
+let musicBtn
+labels.forEach((l,i)=>{
+ const b=button(l,()=>openTool(i),'nav studyNav')
+ b.prepend(el('span',['▤','⚛','⚑','♫'][i]))
+ anchor.parentNode.insertBefore(b,document.querySelector('.toolsEnd')||anchor.nextElementSibling)
+ if(i===3)musicBtn=b
+})
+audio.onplay=()=>musicBtn.lastChild.textContent='Музыка · играет'
+audio.onpause=()=>musicBtn.lastChild.textContent=labels[3]
+const css=el('style',`
+#sidebar{overflow-y:auto}#sidebar>*:not(#history){flex-shrink:0}#history{min-height:48px}
+#sidebar .studyNav{font-size:13px;line-height:1.3;gap:8px;padding:7px 9px}
+.studyNav span{font-size:19px;width:20px;color:#a7dcc2}
+.admin-sections{display:flex!important;flex-wrap:wrap;gap:6px}
+.toolBox{padding:10px 0;overflow-wrap:anywhere}
+.toolBox textarea,.toolBox input,.toolBox audio{display:block;width:100%;margin:12px 0;box-sizing:border-box}
+.toolBox textarea{font:inherit;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px}
+.toolBox .secondary{margin:6px 6px 6px 0}.toolBox a{display:inline-block;text-decoration:none;margin:10px 0}
+.toolBox small{display:block;margin:10px 0}
+.toolBox .flipCard{display:block;width:100%;min-height:170px;border-radius:18px;background:var(--soft);color:var(--text);font-size:21px;padding:24px;font-weight:600;white-space:normal}
+`)
+document.head.append(css)
+
