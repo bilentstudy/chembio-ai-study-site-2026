@@ -1,4 +1,4 @@
-import * as lib from './library.js?v=lib1'
+import * as lib from './library.js?v=lib2'
 import { browserAnswer } from './browser-ai.js';
 import {sections,findTopic} from './content.js';
 let row

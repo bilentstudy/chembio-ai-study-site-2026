@@ -30,13 +30,13 @@ document.body.append(host)
 const root=host.attachShadow({mode:'open'})
 root.innerHTML=`<style>
 *{box-sizing:border-box}dialog{border:1px solid #d5e7db;border-radius:24px;width:min(428px,94vw);padding:26px;color:#18392e;background:#fbfdf8;font:15px/1.45 system-ui;box-shadow:0 20px 70px #14271e38;max-height:92dvh}dialog::backdrop{background:#071d18a8;backdrop-filter:blur(5px)}h2{font-size:26px;letter-spacing:-.7px;margin:12px 0 8px;overflow-wrap:anywhere}small,p{color:#516a60;font-size:14px}small{display:block}button,input{font:inherit;border:1px solid #c9dcd0;border-radius:12px;padding:12px;width:100%;color:inherit;background:white}button{font-weight:650;cursor:pointer}button:disabled{opacity:.55}input:focus{outline:2px solid #268367}label{display:block;font-weight:600;margin:13px 0 5px}form button{margin-top:16px;background:#15624d;color:white}#close{float:right;padding:3px;width:34px;font-size:18px}#switch{border:none;background:none;color:#14644d;font-size:14px}#msg{color:#a63627;margin:8px 0}.tag{display:inline-block;background:#d9f5d6;color:#19533a;border-radius:20px;padding:6px 12px;font-weight:700;font-size:12px}.entry{padding:10px 0;border-bottom:1px solid #d8e7d8}.entry b{float:right}#log{max-height:38vh;overflow:auto;margin:15px 0}#log small{font-size:12px}
-</style><dialog aria-labelledby="heading"><button id="close" aria-label="Закрыть">×</button><span class="tag">ChemBio AI · Ученик</span><h2 id="heading"></h2><section></section><div role="status" id="msg"></div></dialog>`
+</style><dialog aria-labelledby="heading"><button id="close" aria-label="Закрыть">×</button><span class="tag">ChemBio AI</span><h2 id="heading"></h2><section></section><div role="status" id="msg"></div></dialog>`
 const q=s=>root.querySelector(s),box=q('dialog'),panel=q('section'),message=q('#msg')
 q('#close').onclick=()=>box.close()
 box.onclose=()=>{panel.replaceChildren();message.textContent=''}
 function login(register){
  message.textContent=''
- q('h2').textContent=register?'Регистрация ученика':'Вход для учеников'
+ q('h2').textContent=register?'Регистрация ученика':'Вход в ChemBio AI'
  panel.innerHTML=`<form><label for="login">Логин</label><input id="login" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Например, atom_27" maxlength="24" required><label for="password">Пароль</label><input type="password" id="password" autocomplete="${register?'new-password':'current-password'}" placeholder="От 8 символов" required><p>${register?'Используй псевдоним и отдельный пароль. Запомни их — восстановления через почту нет.':'Войди, чтобы видеть свои результаты в «Химическом сапёре» на разных устройствах.'}</p><button>${register?'Зарегистрироваться':'Войти'}</button></form><button id="switch">${register?'Уже есть аккаунт? Войти':'Создать аккаунт ученика'}</button>`
  q('#switch').onclick=()=>login(!register)
  q('form').onsubmit=async e=>{
@@ -65,26 +65,31 @@ export async function account(){
  panel.innerHTML='<strong>Последние партии</strong><div id="log">Загрузка…</div><small>В облаке хранятся результаты игры. История чата остаётся на устройстве.</small><p></p><button id="exit">Выйти из аккаунта</button>'
  const log=q('#log')
  if(document.querySelector('#sidebar')){
- const claim=document.createElement('button')
- claim.textContent='Стать редактором';claim.style.marginTop='12px'
- panel.append(claim)
- db.from('library_editors').select('id').eq('id',user.id).then(({data})=>{
- if(data?.length){claim.textContent='Открыть админ-панель';claim.onclick=()=>{box.close();document.querySelector('#admin').click()}}
- })
- claim.onclick=()=>{
- const f=document.createElement('form')
- f.innerHTML='<label for="invitation">Код владельца</label><input type="password" id="invitation" required autocomplete="off" placeholder="Одноразовый код"><button>Активировать</button>'
- claim.replaceWith(f);f.querySelector('input').focus()
- f.onsubmit=async e=>{
- e.preventDefault()
- const code=f.querySelector('input').value.trim()
- if(!/^[0-9a-f]{48}$/.test(code)){message.textContent='Вставьте весь код из файла владельца.';return}
- const submit=f.querySelector('button');submit.disabled=true
- const {data,error}=await db.rpc('claim_editor',{code})
- if(data===true){location.reload();return}
- submit.disabled=false;message.textContent=error?'Не удалось проверить код. Повторите позже.':'Код неверен, уже использован или истёк.'
- }
- }
+  db.from('library_editors').select('is_owner').eq('id',user.id).maybeSingle().then(({data,error})=>{
+   if(!log.isConnected)return
+   if(error){message.textContent='Не удалось проверить права. Откройте кабинет ещё раз.';return}
+   if(!data)return
+   const access=document.createElement('section')
+   access.innerHTML='<button>Открыть админ-панель</button><p></p>'
+   access.querySelector('button').onclick=()=>{box.close();document.querySelector('#admin').click()}
+   panel.prepend(access)
+   if(!data.is_owner)return
+   const roles=document.createElement('details')
+   roles.innerHTML='<summary style="cursor:pointer">Другие администраторы</summary><label>Логин зарегистрированного пользователя<input maxlength="24" autocomplete="off"></label><button>Назначить</button> <button>Снять права</button><p role="status"></p>'
+   access.append(roles)
+   const buttons=roles.querySelectorAll('button'),status=roles.querySelector('p')
+   buttons.forEach((btn,i)=>btn.onclick=async()=>{
+    const login_name=roles.querySelector('input').value.trim().normalize('NFC').toLowerCase()
+    if(!/^[a-zа-яёәғқңөұүһі0-9_]{3,24}$/.test(login_name)){status.textContent='Проверьте логин.';return}
+    if(!confirm(btn.textContent+' — '+login_name+'?'))return
+    buttons.forEach(b=>b.disabled=true)
+    status.textContent='Сохранение…'
+    try{
+     const r=await db.rpc('set_library_admin',{login_name,enabled:i===0})
+     status.textContent=r.error?'Ошибка сохранения. Повторите попытку.':!r.data?'Проверьте логин. Права владельца изменить нельзя.':login_name+(i?' больше не администратор.':' теперь администратор. Обновите страницу.')
+    }finally{buttons.forEach(b=>b.disabled=false)}
+   })
+  })
  }
  q('#exit').onclick=async()=>{
  changing=true
@@ -104,7 +109,7 @@ export async function account(){
 export function attach(){
  const sidebar=document.querySelector('#sidebar')
  if(sidebar){
- const b=document.createElement('button');b.className='nav';b.textContent=user?'Кабинет ученика':'Вход и регистрация';b.onclick=account
+ const b=document.createElement('button');b.className='nav';b.textContent=user?'Личный кабинет':'Вход и регистрация';b.onclick=account
  sidebar.querySelector('.brand').after(b)
  }else{
  const link=document.createElement('button');link.textContent=caption;link.onclick=account

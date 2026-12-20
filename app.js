@@ -1,11 +1,11 @@
-import * as lib from './library.js?v=lib1'
-import {scope,account,caption,attach} from './student.js?v=lib1'
-import { localFiles, getPresentation, presentationRequest } from './presentations.js?v=lib1';
+import * as lib from './library.js?v=lib2'
+import {scope,account,caption,attach} from './student.js?v=lib2'
+import { localFiles, getPresentation, presentationRequest } from './presentations.js?v=lib2';
 import { createPhotoInput } from './chat-photo.js';
-import { videoPanel, quizPanel, formatAnswer } from './study.js?v=lib1';
-import {localFetch as fetch} from "./local-api.js";
+import { videoPanel, quizPanel, formatAnswer } from './study.js?v=lib2';
+import {localFetch as fetch} from "./local-api.js?v=lib2";
 const $=s=>document.querySelector(s), el=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text||'';if(cls)n.className=cls;return n};
-function presentationPanel(isAdmin=false){const panel=el('section','','presentations-panel'),list=el('div','','presentation-list'),notice=el('p','Загрузка списка…','presentation-notice');panel.append(el('h2',isAdmin?'Презентации и файлы':'Презентации'),el('p','PPTX, PPT, PDF, ODP, KEY и другие форматы. Максимум 20 МБ на файл. Файлы доступны всем вошедшим ученикам.'),notice);if(isAdmin){const upload=el('form'),name=field('Название презентации'),topic=el('input'),file=el('input'),sub=el('select'),submit=el('button','Загрузить файл','primary'),message=el('p','','presentation-notice');name.required=false;topic.placeholder='Тема (необязательно)';file.type='file';file.required=true;file.setAttribute('aria-label','Выберите презентацию');for(const [v,t] of [['chem','Химия'],['bio','Биология']]){const o=el('option',t);o.value=v;sub.append(o)}upload.append(name,sub,topic,file,submit,message);upload.onsubmit=async e=>{e.preventDefault();const selected=file.files[0];if(!selected)return;if(selected.size>20*1024*1024){message.textContent='Файл превышает 20 МБ.';return}submit.disabled=true;message.textContent='Загружаем файл…';const data=new FormData();data.append('file',selected);data.append('title',name.value||selected.name);data.append('subject',sub.value);data.append('topic',topic.value);try{await presentationRequest('',{method:'POST',body:data});message.textContent='Файл сохранён!';upload.reset();await refresh()}catch(err){message.textContent=err.message}finally{submit.disabled=false}};panel.append(upload)}panel.append(list);async function refresh(){try{const items=await presentationRequest();list.replaceChildren();notice.textContent=items.length?`${items.length} материалов`:'Пока нет презентаций.';for(const item of items){const card=el('div','','presentation-row'),icon=el('div',(item.name.split('.').pop()||'FILE').slice(0,5).toUpperCase(),'file-icon'),meta=el('div','','presentation-meta');meta.append(el('strong',item.title||item.name),el('small',`${item.subject==='bio'?'Биология':'Химия'}${item.topic?' · '+item.topic:''} · ${(item.size/1048576).toFixed(2)} МБ`),el('small',item.name));const a=el('a','Скачать','secondary');a.href='#';a.onclick=async event=>{event.preventDefault();try{const file=await getPresentation(item.id);const url=URL.createObjectURL(file);const link=el('a');link.href=url;link.download=item.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(error){notice.textContent=error.message}};card.append(icon,meta,a);if(isAdmin)card.append(button('Удалить',async()=>{if(!confirm('Удалить этот файл навсегда?'))return;try{await presentationRequest('/'+encodeURIComponent(item.id),{method:'DELETE'});await refresh()}catch(e){notice.textContent=e.message}}));list.append(card)}}catch(e){notice.textContent=e.message}}panel.append(button('Обновить список',refresh));refresh();return panel}
+function presentationPanel(isAdmin=false){const panel=el('section','','presentations-panel'),list=el('div','','presentation-list'),notice=el('p','Загрузка списка…','presentation-notice');panel.append(el('h2',isAdmin?'Презентации и файлы':'Презентации'),el('p','PPTX, PPT, PDF, ODP, KEY и другие форматы. Максимум 20 МБ на файл. Файлы доступны всем посетителям.'),notice);if(isAdmin){const upload=el('form'),name=field('Название презентации'),topic=el('input'),file=el('input'),sub=el('select'),submit=el('button','Загрузить файл','primary'),message=el('p','','presentation-notice');name.required=false;topic.placeholder='Тема (необязательно)';file.type='file';file.required=true;file.setAttribute('aria-label','Выберите презентацию');for(const [v,t] of [['chem','Химия'],['bio','Биология']]){const o=el('option',t);o.value=v;sub.append(o)}upload.append(name,sub,topic,file,submit,message);upload.onsubmit=async e=>{e.preventDefault();const selected=file.files[0];if(!selected)return;if(selected.size>20*1024*1024){message.textContent='Файл превышает 20 МБ.';return}submit.disabled=true;message.textContent='Загружаем файл…';const data=new FormData();data.append('file',selected);data.append('title',name.value||selected.name);data.append('subject',sub.value);data.append('topic',topic.value);try{await presentationRequest('',{method:'POST',body:data});message.textContent='Файл сохранён!';upload.reset();await refresh()}catch(err){message.textContent=err.message}finally{submit.disabled=false}};panel.append(upload)}panel.append(list);async function refresh(){try{const items=await presentationRequest();list.replaceChildren();notice.textContent=items.length?`${items.length} материалов`:'Пока нет презентаций.';for(const item of items){const card=el('div','','presentation-row'),icon=el('div',(item.name.split('.').pop()||'FILE').slice(0,5).toUpperCase(),'file-icon'),meta=el('div','','presentation-meta');meta.append(el('strong',item.title||item.name),el('small',`${item.subject==='bio'?'Биология':'Химия'}${item.topic?' · '+item.topic:''} · ${(item.size/1048576).toFixed(2)} МБ`),el('small',item.name));const a=el('a','Скачать','secondary');a.href='#';a.onclick=async event=>{event.preventDefault();try{const file=await getPresentation(item.id);const url=URL.createObjectURL(file);const link=el('a');link.href=url;link.download=item.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(error){notice.textContent=error.message}};card.append(icon,meta,a);if(isAdmin)card.append(button('Удалить',async()=>{if(!confirm('Удалить этот файл навсегда?'))return;try{await presentationRequest('/'+encodeURIComponent(item.id),{method:'DELETE'});await refresh()}catch(e){notice.textContent=e.message}}));list.append(card)}}catch(e){notice.textContent=e.message}}panel.append(button('Обновить список',refresh));refresh();return panel}
 function openPresentations(){
  page='presentations';render();closeMenu();
 }
@@ -337,7 +337,7 @@ function adminEditor(){
    Array.from(sections.children).forEach((toggle,i)=>toggle.setAttribute('aria-pressed',String(i===index)));
  }
  panes.forEach(([label],index)=>sections.append(button(label,()=>show(index),'mode-chip')));
- db.replaceChildren(el('h2','Управление материалами'),sections,...panes.map(([,pane])=>pane));
+ db.replaceChildren(el('h2','Управление материалами'),el('small','Опубликованные материалы видны всем посетителям без входа.'),sections,...panes.map(([,pane])=>pane));
  show(0);
 const name=field('Название раздела'),sub=el('select');for(const [v,t] of [['chem','Химия'],['bio','Биология']]){const o=el('option',t);o.value=v;sub.append(o)}const change=async b=>{curriculum=await api('curriculum',{method:'POST',body:JSON.stringify(b)});if(page==='topics'){mountedPage=undefined;render()}adminEditor()};topics.append(el('h3','Новый раздел'),form([name,sub],()=>change({kind:'section',name:name.value,subject:sub.value}),'Создать раздел'));const section=el('select');for(const s of curriculum){const o=el('option',s.name);o.value=s.id;section.append(o)}const title=field('Название темы'),text=el('textarea'),example=el('textarea');text.placeholder='Проверенный учебный материал';text.required=true;example.placeholder='Пример (необязательно)';topics.append(el('h3','Новая тема'),form([section,title,text,example],()=>change({kind:'topic',section:section.value,title:title.value,text:text.value,example:example.value}),'Добавить тему'));for(const s of curriculum){topics.append(el('h4',s.name));s.topics.forEach((t,index)=>{const row=el('div','','topic-row');row.append(el('span',t.title),button('Удалить',()=>{if(confirm('Удалить тему?'))change({kind:'deleteTopic',section:s.id,index}).catch(e=>alert(e.message))}));topics.append(row)})}}
 $('#home').onclick=()=>{controller?.abort();page='home';active=null;persist();render();closeMenu()};$('#new').onclick=()=>newChat();$('#search').oninput=history;$('#topics').onclick=openTopics;const presentationsNav=button('Презентации',openPresentations,'nav');presentationsNav.id='presentations-nav';const videosNav=button('Видеотека',openVideos,'nav');videosNav.id='videos-nav';const quizzesNav=button('Квизы',openQuizzes,'nav');quizzesNav.id='quizzes-nav';$('#topics').after(presentationsNav,videosNav,quizzesNav);document.querySelectorAll('.subject').forEach(b=>b.onclick=()=>newChat(b.dataset.subject));$('#theme').onclick=()=>{document.body.classList.toggle('dark');save('dark',document.body.classList.contains('dark'))};$('#menu').onclick=toggleMenu;$('#overlay').onclick=()=>closeMenu(true);$('#sidebar-close').onclick=()=>closeMenu(true);$('#close').onclick=()=>dialog.close();$('#reasoning-effort').hidden=true;const modeOptions=[...$('#mode').options];
@@ -422,7 +422,7 @@ effortButton.onclick=()=>{
  syncEffort();
 };
 syncEffort();
-syncModes();$('#send').onclick=()=>controller?controller.abort():send();$('#message').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}};$('#message').oninput=()=>{$('#message').rows=Math.min(5,Math.max(1,$('#message').value.split('\n').length))};$('#admin').onclick=admin;$('#settings').onclick=()=>{showDialog('Настройки');db.append(el('p','Чаты хранятся на этом устройстве и не синхронизируются. Общие учебные материалы доступны после входа.'),button('Экспорт истории',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(chats,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='chembio-history.json';a.click();URL.revokeObjectURL(url)}),button('Очистить историю',()=>{if(confirm('Удалить все локальные чаты?')){chats=[];active=null;persist();render();dialog.close()}}))};if(load('dark',false))document.body.classList.add('dark');updateSubject();render();api('curriculum').then(data=>curriculum=data).catch(()=>{});
+syncModes();$('#send').onclick=()=>controller?controller.abort():send();$('#message').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}};$('#message').oninput=()=>{$('#message').rows=Math.min(5,Math.max(1,$('#message').value.split('\n').length))};$('#admin').onclick=admin;$('#settings').onclick=()=>{showDialog('Настройки');db.append(el('p','Чаты хранятся на этом устройстве и не синхронизируются. Общие учебные материалы доступны без входа.'),button('Экспорт истории',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(chats,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='chembio-history.json';a.click();URL.revokeObjectURL(url)}),button('Очистить историю',()=>{if(confirm('Удалить все локальные чаты?')){chats=[];active=null;persist();render();dialog.close()}}))};if(load('dark',false))document.body.classList.add('dark');updateSubject();render();api('curriculum').then(data=>curriculum=data).catch(()=>{});
 
 updateBrowserMode();
 
@@ -508,7 +508,7 @@ async function saveTools(patch,msg){
  const k=Object.keys(patch)[0]
  rows[k]=await lib.writeItem(k,patch,rows[k])
  Object.assign(state,patch)
- msg.textContent='Опубликовано для всех учеников.'
+ msg.textContent='Опубликовано для всех посетителей.'
  }catch(e){msg.textContent=e.message}
 }
 let currentAudio='',expires=0
@@ -553,7 +553,7 @@ function musicEditor(box,input,msg){
  dialog.addEventListener('close',()=>{preview.pause();if(tmp)URL.revokeObjectURL(tmp)},{once:true})
  const publish=async f=>{
  if(f===undefined){msg.textContent='Сначала выберите файл.';return}
- if(!f&&!confirm('Убрать общую музыку у всех учеников?'))return
+ if(!f&&!confirm('Убрать общую музыку у всех посетителей?'))return
  preview.pause();add.disabled=remove.disabled=true;msg.textContent=f?'Проверяем и загружаем…':'Убираем запись…'
  try{
  const row=await lib.publishAudio(f,rows.music)
@@ -567,10 +567,10 @@ function musicEditor(box,input,msg){
 }
 function migration(){
  const panel=el('section','','toolBox')
- panel.append(el('h3','Перенос из старой версии'),el('p','Откройте на устройстве, где добавляли материалы. Каждая кнопка публикует выбранный материал для всех вошедших учеников. Локальная копия останется.'))
+ panel.append(el('h3','Перенос из старой версии'),el('p','Откройте на устройстве, где добавляли материалы. Каждая кнопка публикует выбранный материал для всех посетителей. Локальная копия останется.'))
  function offer(label,fn){
  const line=el('div'),msg=el('small'),b=button(label,async()=>{
- if(!confirm('Опубликовать «'+label+'» для всех учеников?'))return
+ if(!confirm('Опубликовать «'+label+'» для всех посетителей?'))return
  b.disabled=true;msg.textContent='Переносим…'
  try{await fn();msg.textContent='Опубликовано. Откройте раздел заново.'}catch(e){msg.textContent=e.message;b.disabled=false}
  });line.append(b,msg);panel.append(line)
@@ -646,7 +646,7 @@ async function openTool(i){
  const r=await lib.readItem(keys[i]);Object.assign(state,r?.data||{})
  }catch(e){box.append(el('p',e.message));return}
  if(i===3){
- if(!lib.signed){box.append(el('p','Войдите, чтобы слушать общую музыку.'),button('Войти',()=>{dialog.close();account()}));return}
+
  if(!state.music)return box.append(el('p','Редактор пока не опубликовал музыку.'))
  await player(box,state.music,state.name);return
  }

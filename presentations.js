@@ -1,4 +1,4 @@
-import * as lib from './library.js?v=lib1'
+import * as lib from './library.js?v=lib2'
 const STORE = 'files';
 let connection;
 

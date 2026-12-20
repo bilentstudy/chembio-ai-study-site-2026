@@ -1,4 +1,4 @@
-import {db,user} from './student.js?v=lib1'
+import {db,user} from './student.js?v=lib2'
 export const signed=!!user
 const store=db.storage.from('chem-library')
 const table=()=>db.from('library_items')
@@ -10,7 +10,7 @@ export async function canEdit(){
  return !!data.length
 }
 export async function readItem(id){
- if(!signed)return null
+
  const {data,error}=await table().select('data,revision').eq('id',id).maybeSingle()
  if(error)throw Error(message)
  return data
@@ -25,7 +25,7 @@ export async function writeItem(id,data,previous){
  return item
 }
 export async function files(){
- if(!signed)throw Error('Войдите в аккаунт, чтобы увидеть общие файлы.')
+
  const {data,error}=await table().select('id,data').like('id','file:%').order('created',{ascending:false})
  if(error)throw Error(message)
  return data.map(r=>({...r.data,id:r.id}))
@@ -64,7 +64,7 @@ export async function download(id){
 }
 export async function audioURL(path){
  const {data,error}=await store.createSignedUrl(path,14400)
- if(error)throw Error('Не удалось открыть запись. Войдите снова и повторите.')
+ if(error)throw Error('Не удалось открыть запись. Повторите попытку.')
  return data.signedUrl
 }
 export async function publishAudio(file,old){

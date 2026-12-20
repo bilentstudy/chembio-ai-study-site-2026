@@ -1,4 +1,4 @@
-import * as lib from './library.js?v=lib1'
+import * as lib from './library.js?v=lib2'
 import katex from './katex.js';
 
 function node(tag, text, className) {
@@ -43,7 +43,7 @@ export function videoPanel(admin = false) {
       event.preventDefault();
       const id = youtubeId(url.value.trim());
       if (!id || !title.value.trim()) { status.textContent = 'Укажите название и корректную ссылку YouTube.'; return; }
-      if (videos.some(video => video.id === id)) { status.textContent = 'Этот ролик уже добавлен.'; return; }
+      await ready; if (videos.some(video => video.id === id)) { status.textContent = 'Этот ролик уже добавлен.'; return; }
       if(!await save([{id, title: title.value.trim()}, ...videos]))return;
       form.reset();
       status.textContent = 'Видео добавлено.';
@@ -89,8 +89,8 @@ export function videoPanel(admin = false) {
       grid.append(card);
     }
   }
-  grid.textContent=lib.signed?'Загрузка…':'Войдите, чтобы увидеть видео.'
-  if(lib.signed)lib.readItem('videos').then(r=>{row=r;videos=r?.data||[];loaded=true;render()}).catch(e=>grid.textContent=e.message)
+  grid.textContent='Загрузка…'
+  const ready=lib.readItem('videos').then(r=>{row=r;videos=r?.data||[];loaded=true;render()}).catch(e=>grid.textContent=e.message)
   return panel;
 }
 
@@ -258,7 +258,7 @@ export function quizPanel(admin = false) {
         status.textContent = 'Введи название темы и ссылку на квиз Wayground или Quizizz.';
         return;
       }
-      if (quizzes.some(quiz => quiz.url === link)) {
+      await ready; if (quizzes.some(quiz => quiz.url === link)) {
         status.textContent = 'Этот квиз уже добавлен.';
         return;
       }
@@ -299,7 +299,7 @@ export function quizPanel(admin = false) {
     }
   }
 
-  list.textContent=lib.signed?'Загрузка…':'Войдите, чтобы увидеть квизы.'
-  if(lib.signed)lib.readItem('quizzes').then(r=>{row=r;quizzes=(r?.data||[]).filter(x=>waygroundUrl(x.url));loaded=true;render()}).catch(e=>list.textContent=e.message)
+  list.textContent='Загрузка…'
+  const ready=lib.readItem('quizzes').then(r=>{row=r;quizzes=(r?.data||[]).filter(x=>waygroundUrl(x.url));loaded=true;render()}).catch(e=>list.textContent=e.message)
   return panel;
 }
