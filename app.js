@@ -1,3 +1,4 @@
+import {scope,account,caption,attach} from './student.js'
 import { getPresentation, presentationRequest } from './presentations.js';
 import { createPhotoInput } from './chat-photo.js';
 import { videoPanel, quizPanel, formatAnswer } from './study.js';
@@ -14,7 +15,7 @@ function refreshAI(){
  $('.status').replaceChildren(el('i'),document.createTextNode(' Учебная база'));
  $('#composer > p').textContent='Учебная база · ИИ сейчас выключен';
 }
-const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('cb_'+k))??d}catch{return d}}, save=(k,v)=>localStorage.setItem('cb_'+k,JSON.stringify(v));let chats=load('chats',[]),subject=load('subject','chem'),active=load('active',null),mode=load('mode','explain'),controller=null,curriculum=[];const screen=$('#screen'),dialog=$('#dialog'),db=$('#dialogBody');
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(scope+'cb_'+k))??d}catch{return d}}, save=(k,v)=>localStorage.setItem(scope+'cb_'+k,JSON.stringify(v));let chats=load('chats',[]),subject=load('subject','chem'),active=load('active',null),mode=load('mode','explain'),controller=null,curriculum=[];const screen=$('#screen'),dialog=$('#dialog'),db=$('#dialogBody');
 const button=(text,fn,cls='secondary')=>{const b=el('button',text,cls);b.onclick=fn;return b};const api=async(path,opts={})=>{const r=await fetch('/api/'+path,{...opts,headers:{'Content-Type':'application/json'}});const x=await r.json();if(!r.ok)throw Error(x.error||'Ошибка запроса');return x};
 function persist(){save('chats',chats);save('active',active);save('subject',subject);save('mode',mode)}function current(){return chats.find(c=>c.id===active)}function closeMenu(restoreFocus=false){
  document.body.classList.remove('open');
@@ -125,7 +126,8 @@ function welcome() {
  const menu = button('Меню',toggleMenu,'bio-nav-menu');
  menu.setAttribute('aria-controls','sidebar');
  menu.setAttribute('aria-expanded',String(document.body.classList.contains('open')));
- links.append(button('ИИ-репетитор',()=>{newChat();$('#message').focus()},'bio-nav-text'),menu);
+ const profile=button(caption,account,'accountAction')
+ links.append(profile,button('ИИ-репетитор',()=>{newChat();$('#message').focus()},'bio-nav-text'),menu);
  nav.append(brand,links);
 
  const band=el('div','Химия  ·  Биология  ·  Химия  ·  Биология','bio-stack-band');
@@ -525,7 +527,7 @@ function editor(i){
  }),button('Убрать музыку',()=>saveTools({music:'',name:''},msg)))
  }else{
  if(!i){input.rows=7;input.value=state.cards.map(c=>c.join(' | ')).join('\n');box.append(el('p','По одной карточке на строку. Разделяйте вопрос и ответ знаком |.'))}
- else{if(i===1)box.append(el('p','Встроенная таблица открывается сразу. Здесь можно указать дополнительный справочник.'));input.type='url';input.placeholder='https://…';input.value=state[key]}
+ else{if(i===2)box.append(el('p','Игра встроена в сайт. Ссылка ниже служит для проверки внешней версии.'));if(i===1)box.append(el('p','Встроенная таблица открывается сразу. Здесь можно указать дополнительный справочник.'));input.type='url';input.placeholder='https://…';input.value=state[key]}
  box.append(input,button('Сохранить',()=>{
  try{
  let value=input.value.trim()
@@ -547,6 +549,7 @@ function editor(i){
  return box
 }
 async function openTool(i){
+ if(i===2){location.href='./saper.html';return}
  if(i===1){closeMenu();periodicView();return}
  await ready
  showDialog(labels[i])
@@ -680,3 +683,9 @@ function periodicView(){
 }
 
 
+
+
+attach()
+const accountCSS=document.createElement('style')
+accountCSS.textContent='.accountAction{color:#19392c;background:#c5f6b6;font-size:14px;font-weight:650;padding:9px 14px;border-radius:7px} @media(max-width:650px){.bio-stack-hero .bio-nav-links .bio-nav-text{display:none!important}.accountAction{padding:7px;font-size:12px}.bio-nav .bio-wordmark{font-size:16px}}'
+document.head.append(accountCSS)
