@@ -64,6 +64,28 @@ export async function account(){
  q('h2').textContent=String(user.user_metadata?.login||'Ученик').slice(0,24)
  panel.innerHTML='<strong>Последние партии</strong><div id="log">Загрузка…</div><small>В облаке хранятся результаты игры. История чата остаётся на устройстве.</small><p></p><button id="exit">Выйти из аккаунта</button>'
  const log=q('#log')
+ if(document.querySelector('#sidebar')){
+ const claim=document.createElement('button')
+ claim.textContent='Стать редактором';claim.style.marginTop='12px'
+ panel.append(claim)
+ db.from('library_editors').select('id').eq('id',user.id).then(({data})=>{
+ if(data?.length){claim.textContent='Открыть админ-панель';claim.onclick=()=>{box.close();document.querySelector('#admin').click()}}
+ })
+ claim.onclick=()=>{
+ const f=document.createElement('form')
+ f.innerHTML='<label for="invitation">Код владельца</label><input type="password" id="invitation" required autocomplete="off" placeholder="Одноразовый код"><button>Активировать</button>'
+ claim.replaceWith(f);f.querySelector('input').focus()
+ f.onsubmit=async e=>{
+ e.preventDefault()
+ const code=f.querySelector('input').value.trim()
+ if(!/^[0-9a-f]{48}$/.test(code)){message.textContent='Вставьте весь код из файла владельца.';return}
+ const submit=f.querySelector('button');submit.disabled=true
+ const {data,error}=await db.rpc('claim_editor',{code})
+ if(data===true){location.reload();return}
+ submit.disabled=false;message.textContent=error?'Не удалось проверить код. Повторите позже.':'Код неверен, уже использован или истёк.'
+ }
+ }
+ }
  q('#exit').onclick=async()=>{
  changing=true
  const {error}=await db.auth.signOut({scope:'local'})
@@ -90,3 +112,5 @@ export function attach(){
  }
 }
 
+
+export {db,user}

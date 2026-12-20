@@ -1,16 +1,18 @@
+import * as lib from './library.js?v=lib1'
 import { browserAnswer } from './browser-ai.js';
 import {sections,findTopic} from './content.js';
-const read=()=>{try{return JSON.parse(localStorage.getItem('cb_curriculum'))||structuredClone(sections)}catch{return structuredClone(sections)}};
+let row
+const read=()=>structuredClone(row?.data||sections)
 const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
 export async function localFetch(path,opts={}){
  const method=opts.method||'GET',b=opts.body?JSON.parse(opts.body):{};
  if(path==='/api/status')return response({mode:'offline'});
  if(path==='/api/curriculum'){
- const list=read();if(method==='GET')return response(list);
+ if(method==='GET'){row=await lib.readItem('topics');return response(read())}const list=read();
  if(b.kind==='section'&&b.name?.trim()&&['chem','bio'].includes(b.subject))list.push({id:crypto.randomUUID(),name:b.name.trim().slice(0,100),subject:b.subject,topics:[]});
  else if(b.kind==='topic'&&b.title?.trim()&&b.text?.trim()){const s=list.find(x=>x.id===b.section);if(!s)return response({error:'Раздел не найден'},400);s.topics.push({title:b.title.trim().slice(0,150),text:b.text.trim().slice(0,10000),example:String(b.example||'').slice(0,2000)});}
  else if(b.kind==='deleteTopic'){const s=list.find(x=>x.id===b.section);if(!s||!Number.isInteger(b.index)||b.index<0||b.index>=s.topics.length)return response({error:'Тема не найдена'},400);s.topics.splice(b.index,1);}
- else return response({error:'Проверьте поля'},400);localStorage.setItem('cb_curriculum',JSON.stringify(list));return response(list);}
+ else return response({error:'Проверьте поля'},400);row=await lib.writeItem('topics',list,row);return response(list);}
  if(path==='/api/chat'){
  if(localStorage.getItem('cb_browser_ai')==='yes'){
    if(b.image)return response({error:'Локальный ИИ работает с текстом. Убери фото и отправь вопрос ещё раз.'},400);

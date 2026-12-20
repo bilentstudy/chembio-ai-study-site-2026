@@ -1,3 +1,4 @@
+import * as lib from './library.js?v=lib1'
 import katex from './katex.js';
 
 function node(tag, text, className) {
@@ -23,7 +24,7 @@ function youtubeId(input) {
 export function videoPanel(admin = false) {
   const key = 'cb_videos';
   let videos;
-  try { videos = JSON.parse(localStorage.getItem(key)) || []; } catch { videos = []; }
+  let row,loaded=false;videos=[];
   const panel = node('section', '', 'video-panel');
   const grid = node('div', '', 'video-grid');
   if (admin) {
@@ -38,22 +39,21 @@ export function videoPanel(admin = false) {
     title.required = url.required = true;
     status.setAttribute('role', 'status');
     form.append(title, url, node('button', 'Добавить видео', 'primary'), status);
-    form.onsubmit = event => {
+    form.onsubmit = async event => {
       event.preventDefault();
       const id = youtubeId(url.value.trim());
       if (!id || !title.value.trim()) { status.textContent = 'Укажите название и корректную ссылку YouTube.'; return; }
       if (videos.some(video => video.id === id)) { status.textContent = 'Этот ролик уже добавлен.'; return; }
-      save([{id, title: title.value.trim()}, ...videos]);
+      if(!await save([{id, title: title.value.trim()}, ...videos]))return;
       form.reset();
       status.textContent = 'Видео добавлено.';
     };
     panel.append(node('h3', 'Управление видео'), form);
   }
   panel.append(grid);
-  function save(next) {
-    localStorage.setItem(key, JSON.stringify(next));
-    videos = next;
-    render();
+  async function save(next) {
+    try{if(!loaded)throw Error('Дождитесь загрузки библиотеки.');row=await lib.writeItem('videos',next,row);videos=next;render();return true}
+    catch(e){alert(e.message);return false}
   }
   function render() {
     grid.replaceChildren();
@@ -89,7 +89,8 @@ export function videoPanel(admin = false) {
       grid.append(card);
     }
   }
-  render();
+  grid.textContent=lib.signed?'Загрузка…':'Войдите, чтобы увидеть видео.'
+  if(lib.signed)lib.readItem('videos').then(r=>{row=r;videos=r?.data||[];loaded=true;render()}).catch(e=>grid.textContent=e.message)
   return panel;
 }
 
@@ -224,25 +225,11 @@ export function quizPanel(admin = false) {
   const status = node('p', '', 'wayground-status');
   status.setAttribute('role', 'status');
   let quizzes = [];
-  try {
-    const stored = JSON.parse(localStorage.getItem(quizStorageKey));
-    if (Array.isArray(stored)) {
-      quizzes = stored.filter(item => typeof item?.title === 'string' && waygroundUrl(item.url));
-    }
-  } catch {}
-
-  function save(next) {
-    try {
-      localStorage.setItem(quizStorageKey, JSON.stringify(next));
-      quizzes = next;
-      render();
-      return true;
-    } catch {
-      status.textContent = 'Не удалось сохранить изменения в браузере.';
-      return false;
-    }
+  let row,loaded=false
+  async function save(next){
+    try{if(!loaded)throw Error('Дождитесь загрузки библиотеки.');row=await lib.writeItem('quizzes',next,row);quizzes=next;render();return true}
+    catch(e){status.textContent=e.message;return false}
   }
-
   if (admin) {
     const form = node('form', '', 'wayground-form');
     const title = node('input');
@@ -263,7 +250,7 @@ export function quizPanel(admin = false) {
     const submit = node('button', 'Добавить квиз', 'primary');
     submit.type = 'submit';
     form.append(titleLabel, title, urlLabel, url, submit, status);
-    form.onsubmit = event => {
+    form.onsubmit = async event => {
       event.preventDefault();
       const topic = title.value.trim();
       const link = waygroundUrl(url.value.trim());
@@ -275,7 +262,7 @@ export function quizPanel(admin = false) {
         status.textContent = 'Этот квиз уже добавлен.';
         return;
       }
-      if (save([{title:topic,url:link}, ...quizzes])) {
+      if (await save([{title:topic,url:link}, ...quizzes])) {
         form.reset();
         status.textContent = 'Квиз добавлен.';
       }
@@ -302,9 +289,9 @@ export function quizPanel(admin = false) {
       card.append(copy, link);
       if (admin) {
         const remove = node('button', 'Удалить', 'secondary');
-        remove.onclick = () => {
+        remove.onclick = async () => {
           if (confirm('Удалить квиз «' + quiz.title + '»?') &&
-              save(quizzes.filter(item => item.url !== quiz.url))) status.textContent = 'Квиз удалён.';
+              await save(quizzes.filter(item => item.url !== quiz.url))) status.textContent = 'Квиз удалён.';
         };
         card.append(remove);
       }
@@ -312,6 +299,7 @@ export function quizPanel(admin = false) {
     }
   }
 
-  render();
+  list.textContent=lib.signed?'Загрузка…':'Войдите, чтобы увидеть квизы.'
+  if(lib.signed)lib.readItem('quizzes').then(r=>{row=r;quizzes=(r?.data||[]).filter(x=>waygroundUrl(x.url));loaded=true;render()}).catch(e=>list.textContent=e.message)
   return panel;
 }
